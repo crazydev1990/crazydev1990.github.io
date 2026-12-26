@@ -3,12 +3,14 @@
 <html lang="gu">
 
 <head>
+
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
 <title>TechNotes Online Library</title>
 
 <style>
+
 * {
   box-sizing: border-box;
 }
@@ -20,17 +22,34 @@ body {
   color: #24292f;
 }
 
+/* HEADER */
+
 header {
-  padding: 20px;
+  padding: 22px;
   background: #24292f;
   color: white;
 }
 
+header h2 {
+  margin: 0 0 8px;
+}
+
+/* MAIN */
+
 main {
-  max-width: 900px;
+  max-width: 1100px;
   margin: 25px auto;
   padding: 15px;
 }
+
+/* STATUS */
+
+#status {
+  color: #57606a;
+  line-height: 1.6;
+}
+
+/* CONTROLS */
 
 .controls {
   display: flex;
@@ -39,7 +58,8 @@ main {
   flex-wrap: wrap;
 }
 
-#search, #filter {
+#search,
+#filter {
   padding: 12px;
   border: 1px solid #d0d7de;
   border-radius: 8px;
@@ -52,10 +72,7 @@ main {
   min-width: 180px;
 }
 
-#status {
-  color: #57606a;
-  line-height: 1.6;
-}
+/* FILE LIST */
 
 .file {
   display: flex;
@@ -87,6 +104,8 @@ main {
   white-space: nowrap;
 }
 
+/* EMPTY */
+
 .empty {
   padding: 25px;
   text-align: center;
@@ -95,13 +114,82 @@ main {
   color: #57606a;
 }
 
+/* HTML VIEWER */
+
+#viewerSection {
+  display: none;
+  margin-top: 25px;
+  background: white;
+  border: 1px solid #d0d7de;
+  border-radius: 10px;
+  padding: 15px;
+}
+
+/* VIEWER HEADER */
+
+.viewerHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+#viewerTitle {
+  overflow-wrap: anywhere;
+}
+
+/* VIEWER BUTTONS */
+
+.viewerButtons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.viewerBtn {
+  padding: 10px 16px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+#closeViewer {
+  background: #24292f;
+  color: white;
+}
+
+#openOriginal {
+  background: #0969da;
+  color: white;
+}
+
+/* LARGE IFRAME */
+
+#htmlViewer {
+  display: block;
+  width: 100%;
+  height: 85vh;
+  min-height: 600px;
+  border: 1px solid #d0d7de;
+  border-radius: 8px;
+  background: white;
+}
+
+/* FOOTER */
+
 footer {
   text-align: center;
   padding: 20px;
   color: #57606a;
 }
 
+/* MOBILE */
+
 @media(max-width:600px) {
+
   header {
     padding: 18px;
   }
@@ -113,23 +201,43 @@ footer {
   .file {
     padding: 14px;
   }
+
+  #htmlViewer {
+    height: 80vh;
+    min-height: 450px;
+  }
+
 }
+
 </style>
 
 </head>
 
 <body>
 
+<!-- HEADER -->
+
 <header>
+
   <h2>📚 TechNotes Online Library</h2>
+
   <p>PDF & HTML Online Reader</p>
+
 </header>
+
 
 <main>
 
+<!-- FILE LIST -->
+
 <h3>Available Files</h3>
 
-<p id="status">Loading GitHub Release assets...</p>
+<p id="status">
+  Loading GitHub Release assets...
+</p>
+
+
+<!-- SEARCH AND FILTER -->
 
 <div class="controls">
 
@@ -142,22 +250,81 @@ footer {
   <select id="filter">
 
     <option value="all">All Files</option>
+
     <option value="pdf">PDF Files</option>
+
     <option value="html">HTML Files</option>
 
   </select>
 
-  <button id="refresh">↻ Refresh</button>
+  <button
+    id="refresh"
+    type="button"
+  >
+    ↻ Refresh
+  </button>
 
 </div>
 
+
+<!-- FILE LIST CONTAINER -->
+
 <div id="fileList"></div>
+
+
+<!-- HTML VIEWER -->
+
+<section id="viewerSection">
+
+  <div class="viewerHeader">
+
+    <h3 id="viewerTitle">
+      HTML Online Reader
+    </h3>
+
+    <div class="viewerButtons">
+
+      <button
+        id="openOriginal"
+        class="viewerBtn"
+        type="button"
+      >
+        Open Original ↗
+      </button>
+
+      <button
+        id="closeViewer"
+        class="viewerBtn"
+        type="button"
+      >
+        ← Back to Library
+      </button>
+
+    </div>
+
+  </div>
+
+
+  <!-- EMBEDDED HTML VIEWER -->
+
+  <iframe
+    id="htmlViewer"
+    title="TechNotes HTML Reader"
+    loading="lazy"
+    sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-downloads"
+  ></iframe>
+
+</section>
 
 </main>
 
+
 <footer>
+
   TechNotes Online Library
+
 </footer>
+
 
 <script>
 
@@ -166,6 +333,7 @@ footer {
 // =====================================
 
 const username = "crazydev1990";
+
 const repo = "crazydev1990.github.io";
 
 const apiUrl =
@@ -173,37 +341,61 @@ const apiUrl =
 
 
 // =====================================
-// GLOBAL DATA
+// GLOBAL VARIABLES
 // =====================================
 
 let allFiles = [];
 
-const status = document.getElementById("status");
-const fileList = document.getElementById("fileList");
+let currentAsset = null;
 
 
 // =====================================
-// LOAD LATEST RELEASE
+// ELEMENT REFERENCES
+// =====================================
+
+const status = document.getElementById("status");
+
+const fileList = document.getElementById("fileList");
+
+const viewerSection =
+document.getElementById("viewerSection");
+
+const htmlViewer =
+document.getElementById("htmlViewer");
+
+const viewerTitle =
+document.getElementById("viewerTitle");
+
+
+// =====================================
+// LOAD GITHUB RELEASE ASSETS
 // =====================================
 
 async function loadFiles() {
 
   try {
 
-    status.textContent = "Loading GitHub Release assets...";
+    status.textContent =
+      "Loading GitHub Release assets...";
 
     fileList.replaceChildren();
 
+    viewerSection.style.display = "none";
+
     const response = await fetch(apiUrl, {
+
       headers: {
         Accept: "application/vnd.github+json"
       }
+
     });
 
     if (!response.ok) {
+
       throw new Error(
         "GitHub API Error: " + response.status
       );
+
     }
 
     const release = await response.json();
@@ -232,7 +424,8 @@ async function loadFiles() {
     }
 
     status.textContent =
-      `Release: ${release.name || release.tag_name} | Total Files: ${allFiles.length}`;
+      `Release: ${release.name || release.tag_name}
+      | Total Files: ${allFiles.length}`;
 
     renderFiles();
 
@@ -241,7 +434,7 @@ async function loadFiles() {
   catch(error) {
 
     status.textContent =
-      "Error: " + error.message;
+      "Error loading files: " + error.message;
 
     console.error(error);
 
@@ -259,7 +452,8 @@ function renderFiles() {
   fileList.replaceChildren();
 
   const search =
-    document.getElementById("search").value.toLowerCase();
+    document.getElementById("search")
+    .value.toLowerCase();
 
   const filter =
     document.getElementById("filter").value;
@@ -275,15 +469,21 @@ function renderFiles() {
       name.endsWith(".htm");
 
     return (
+
       name.includes(search) &&
+
       (
         filter === "all" ||
+
         (filter === "pdf" && isPDF) ||
+
         (filter === "html" && isHTML)
       )
+
     );
 
   });
+
 
   if (filteredFiles.length === 0) {
 
@@ -291,13 +491,15 @@ function renderFiles() {
 
     empty.className = "empty";
 
-    empty.textContent = "No matching files found.";
+    empty.textContent =
+      "No matching files found.";
 
     fileList.appendChild(empty);
 
     return;
 
   }
+
 
   filteredFiles.forEach(asset => {
 
@@ -308,6 +510,9 @@ function renderFiles() {
 
     button.className = "file";
 
+    button.type = "button";
+
+
     const title = document.createElement("span");
 
     title.className = "fileName";
@@ -315,18 +520,24 @@ function renderFiles() {
     title.textContent =
       (isPDF ? "📕 " : "📄 ") + asset.name;
 
+
     const badge = document.createElement("span");
 
     badge.className = "badge";
 
     badge.textContent =
-      isPDF ? "Open PDF →" : "Open HTML →";
+      isPDF ? "Open PDF →" : "Read HTML →";
+
 
     button.append(title, badge);
 
+
     button.addEventListener("click", () => {
+
       openFile(asset);
+
     });
+
 
     fileList.appendChild(button);
 
@@ -336,7 +547,7 @@ function renderFiles() {
 
 
 // =====================================
-// OPEN IN DEFAULT BROWSER
+// OPEN FILE
 // =====================================
 
 function openFile(asset) {
@@ -345,35 +556,86 @@ function openFile(asset) {
 
     const url = new URL(asset.browser_download_url);
 
-    // Validate GitHub Release asset URL
-
     if (
+
       url.protocol !== "https:" ||
+
       url.hostname !== "github.com" ||
+
       !url.pathname.startsWith(
         "/crazydev1990/crazydev1990.github.io/releases/download/"
       )
+
     ) {
-      throw new Error("Invalid GitHub asset URL.");
+
+      throw new Error("Invalid GitHub Release URL.");
+
     }
 
-    // Direct browser navigation.
-    // No fetch, Blob, iframe or proxy.
 
-    const link = document.createElement("a");
+    const name = asset.name.toLowerCase();
 
-    link.href = url.href;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
+    const isHTML =
+      name.endsWith(".html") ||
+      name.endsWith(".htm");
 
-    document.body.appendChild(link);
+    const isPDF = name.endsWith(".pdf");
 
-    link.click();
 
-    link.remove();
+    // =================================
+    // HTML EMBEDDED VIEWER
+    // =================================
 
-    status.textContent =
-      "Opening: " + asset.name;
+    if (isHTML) {
+
+      currentAsset = asset;
+
+      viewerTitle.textContent = asset.name;
+
+      htmlViewer.src = "about:blank";
+
+      htmlViewer.src = url.href;
+
+      viewerSection.style.display = "block";
+
+      status.textContent =
+        "Reading HTML: " + asset.name;
+
+      viewerSection.scrollIntoView({
+
+        behavior: "smooth",
+
+        block: "start"
+
+      });
+
+    }
+
+
+    // =================================
+    // PDF DEFAULT BROWSER VIEWER
+    // =================================
+
+    else if (isPDF) {
+
+      const link = document.createElement("a");
+
+      link.href = url.href;
+
+      link.target = "_blank";
+
+      link.rel = "noopener noreferrer";
+
+      document.body.appendChild(link);
+
+      link.click();
+
+      link.remove();
+
+      status.textContent =
+        "Opening PDF: " + asset.name;
+
+    }
 
   }
 
@@ -390,16 +652,75 @@ function openFile(asset) {
 
 
 // =====================================
-// SEARCH AND FILTER
+// OPEN HTML ORIGINAL URL
 // =====================================
 
 document
-  .getElementById("search")
-  .addEventListener("input", renderFiles);
+.getElementById("openOriginal")
+.addEventListener("click", () => {
+
+  if (!currentAsset) return;
+
+  window.open(
+
+    currentAsset.browser_download_url,
+
+    "_blank",
+
+    "noopener,noreferrer"
+
+  );
+
+});
+
+
+// =====================================
+// CLOSE HTML VIEWER
+// =====================================
+
+function closeHTMLViewer() {
+
+  htmlViewer.src = "about:blank";
+
+  viewerSection.style.display = "none";
+
+  currentAsset = null;
+
+  status.textContent =
+    "Returned to Library.";
+
+  window.scrollTo({
+
+    top: 0,
+
+    behavior: "smooth"
+
+  });
+
+}
+
 
 document
-  .getElementById("filter")
-  .addEventListener("change", renderFiles);
+.getElementById("closeViewer")
+.addEventListener("click", closeHTMLViewer);
+
+
+// =====================================
+// SEARCH
+// =====================================
+
+document
+.getElementById("search")
+.addEventListener("input", renderFiles);
+
+
+// =====================================
+// FILTER
+// =====================================
+
+document
+.getElementById("filter")
+.addEventListener("change", renderFiles);
 
 
 // =====================================
@@ -407,8 +728,8 @@ document
 // =====================================
 
 document
-  .getElementById("refresh")
-  .addEventListener("click", loadFiles);
+.getElementById("refresh")
+.addEventListener("click", loadFiles);
 
 
 // =====================================
@@ -420,4 +741,5 @@ loadFiles();
 </script>
 
 </body>
+
 </html>
