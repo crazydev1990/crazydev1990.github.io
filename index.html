@@ -1,28 +1,71 @@
 
 <!DOCTYPE html>
 <html lang="gu">
+
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
 <title>TechNotes Online Library</title>
 
 <style>
+
+* {
+  box-sizing: border-box;
+}
+
 body {
   font-family: Arial, sans-serif;
   margin: 0;
   background: #f6f8fa;
   color: #24292f;
 }
+
 header {
-  padding: 20px;
+  padding: 25px;
   background: #24292f;
   color: white;
 }
+
+header h2 {
+  margin-top: 0;
+}
+
 main {
-  max-width: 900px;
+  max-width: 950px;
   margin: 25px auto;
   padding: 15px;
 }
+
+#status {
+  color: #57606a;
+  margin: 15px 0;
+  line-height: 1.6;
+}
+
+.controls {
+  display: flex;
+  gap: 10px;
+  margin: 20px 0;
+  flex-wrap: wrap;
+}
+
+#search {
+  flex: 1;
+  min-width: 180px;
+  padding: 12px;
+  border: 1px solid #d0d7de;
+  border-radius: 8px;
+  font-size: 15px;
+}
+
+#filter {
+  padding: 12px;
+  border: 1px solid #d0d7de;
+  border-radius: 8px;
+  background: white;
+}
+
 .file {
   display: flex;
   justify-content: space-between;
@@ -37,178 +80,340 @@ main {
   color: #0969da;
   cursor: pointer;
   text-align: left;
+  font-size: 14px;
 }
+
 .file:hover {
   background: #ddf4ff;
 }
+
+.fileName {
+  overflow-wrap: anywhere;
+}
+
 .badge {
   font-size: 12px;
   white-space: nowrap;
 }
-#viewerSection {
-  display: none;
-  margin-top: 20px;
-}
-#viewer {
-  width: 100%;
-  height: 80vh;
-  border: 1px solid #ddd;
+
+.empty {
+  text-align: center;
+  padding: 30px;
   background: white;
-}
-#close {
-  padding: 10px 18px;
-  margin-bottom: 10px;
-  cursor: pointer;
-}
-#status {
+  border-radius: 8px;
   color: #57606a;
 }
+
+footer {
+  text-align: center;
+  padding: 20px;
+  color: #57606a;
+}
+
+/* Mobile */
+
+@media(max-width:600px) {
+
+  header {
+    padding: 18px;
+  }
+
+  main {
+    padding: 12px;
+  }
+
+  .file {
+    padding: 14px;
+  }
+
+}
+
 </style>
+
 </head>
 
 <body>
 
 <header>
+
   <h2>📚 TechNotes Online Library</h2>
+
   <p>PDF & HTML Online Reader</p>
+
 </header>
 
 <main>
 
-<h3>Available Files</h3>
+  <h3>Available Files</h3>
 
-<p id="status">Loading GitHub Release assets...</p>
+  <p id="status">
+    Loading GitHub Release assets...
+  </p>
 
-<div id="fileList"></div>
+  <div class="controls">
 
-<section id="viewerSection">
-  <h3 id="fileTitle"></h3>
-  <button id="close" onclick="closeViewer()">← Back to Library</button>
-  <iframe id="viewer" title="Online Reader"></iframe>
-</section>
+    <input
+      type="text"
+      id="search"
+      placeholder="Search files..."
+      oninput="renderFiles()"
+    >
+
+    <select id="filter" onchange="renderFiles()">
+
+      <option value="all">All Files</option>
+      <option value="pdf">PDF Files</option>
+      <option value="html">HTML Files</option>
+
+    </select>
+
+  </div>
+
+  <div id="fileList"></div>
 
 </main>
 
+<footer>
+
+  TechNotes Online Library
+
+</footer>
+
 <script>
 
+// =====================================
+// GITHUB CONFIGURATION
+// =====================================
+
 const username = "crazydev1990";
+
 const repo = "crazydev1990.github.io";
 
 const apiUrl =
 `https://api.github.com/repos/${username}/${repo}/releases/latest`;
 
-let currentURL = null;
+
+// =====================================
+// GLOBAL VARIABLES
+// =====================================
+
+let allFiles = [];
+
+
+// =====================================
+// LOAD GITHUB RELEASE FILES
+// =====================================
 
 async function loadFiles() {
 
   const status = document.getElementById("status");
+
   const list = document.getElementById("fileList");
 
   try {
 
+    status.textContent =
+      "Loading GitHub Release assets...";
+
     const response = await fetch(apiUrl);
 
     if (!response.ok) {
-      throw new Error("GitHub API Error: " + response.status);
+
+      throw new Error(
+        "GitHub API Error: " + response.status
+      );
+
     }
 
     const release = await response.json();
 
-    const files = release.assets.filter(asset => {
+    allFiles = release.assets.filter(asset => {
+
       const name = asset.name.toLowerCase();
-      return name.endsWith(".pdf") || name.endsWith(".html");
+
+      return (
+        name.endsWith(".pdf") ||
+        name.endsWith(".html") ||
+        name.endsWith(".htm")
+      );
+
     });
 
-    list.replaceChildren();
+    if (allFiles.length === 0) {
 
-    if (files.length === 0) {
-      status.textContent = "No PDF or HTML files found in Latest Release.";
+      status.textContent =
+        "No PDF or HTML files found in Latest Release.";
+
+      list.innerHTML = "";
+
       return;
+
     }
 
     status.textContent =
-      `Release: ${release.name || release.tag_name} | Total Files: ${files.length}`;
+      `Release: ${release.name || release.tag_name}
+      | Total Files: ${allFiles.length}`;
 
-    files.forEach(asset => {
+    renderFiles();
 
-      const name = asset.name.toLowerCase();
-      const isPDF = name.endsWith(".pdf");
+  }
 
-      const button = document.createElement("button");
-      button.className = "file";
+  catch(error) {
 
-      const title = document.createElement("span");
-      title.textContent = (isPDF ? "📕 " : "📄 ") + asset.name;
+    status.textContent =
+      "Error loading files: " + error.message;
 
-      const badge = document.createElement("span");
-      badge.className = "badge";
-      badge.textContent = isPDF ? "Read PDF →" : "Read HTML →";
-
-      button.append(title, badge);
-
-      button.onclick = () => openFile(asset);
-
-      list.appendChild(button);
-
-    });
-
-  } catch (error) {
-
-    status.textContent = "Error: " + error.message;
     console.error(error);
 
   }
 
 }
 
-async function openFile(asset) {
+
+// =====================================
+// DISPLAY FILES
+// =====================================
+
+function renderFiles() {
+
+  const list = document.getElementById("fileList");
+
+  const search =
+    document.getElementById("search").value.toLowerCase();
+
+  const filter =
+    document.getElementById("filter").value;
+
+  list.replaceChildren();
+
+  const filteredFiles = allFiles.filter(asset => {
+
+    const name = asset.name.toLowerCase();
+
+    const isPDF = name.endsWith(".pdf");
+
+    const isHTML =
+      name.endsWith(".html") ||
+      name.endsWith(".htm");
+
+    const matchesSearch = name.includes(search);
+
+    const matchesFilter =
+      filter === "all" ||
+      (filter === "pdf" && isPDF) ||
+      (filter === "html" && isHTML);
+
+    return matchesSearch && matchesFilter;
+
+  });
+
+  if (filteredFiles.length === 0) {
+
+    const empty = document.createElement("div");
+
+    empty.className = "empty";
+
+    empty.textContent = "No matching files found.";
+
+    list.appendChild(empty);
+
+    return;
+
+  }
+
+  filteredFiles.forEach(asset => {
+
+    const isPDF =
+      asset.name.toLowerCase().endsWith(".pdf");
+
+    const button = document.createElement("button");
+
+    button.className = "file";
+
+    const title = document.createElement("span");
+
+    title.className = "fileName";
+
+    title.textContent =
+      (isPDF ? "📕 " : "📄 ") + asset.name;
+
+    const badge = document.createElement("span");
+
+    badge.className = "badge";
+
+    badge.textContent =
+      isPDF ? "Open PDF →" : "Open HTML →";
+
+    button.append(title, badge);
+
+    button.onclick = () => openFile(asset);
+
+    list.appendChild(button);
+
+  });
+
+}
+
+
+// =====================================
+// OPEN RELEASE ASSET DIRECTLY
+// =====================================
+
+function openFile(asset) {
 
   const status = document.getElementById("status");
-  const section = document.getElementById("viewerSection");
-  const viewer = document.getElementById("viewer");
 
   try {
 
-    status.textContent = "Loading " + asset.name + "...";
+    if (!asset.browser_download_url) {
 
-    const response = await fetch(asset.browser_download_url);
+      throw new Error("Download URL not available.");
 
-    if (!response.ok) {
-      throw new Error("Asset fetch failed: " + response.status);
     }
 
-    const blob = await response.blob();
+    const url = new URL(asset.browser_download_url);
 
-    if (currentURL) {
-      URL.revokeObjectURL(currentURL);
+    // Security: allow only GitHub release download URLs.
+
+    if (
+      url.protocol !== "https:" ||
+      url.hostname !== "github.com" ||
+      !url.pathname.startsWith(
+        "/crazydev1990/crazydev1990.github.io/releases/download/"
+      )
+    ) {
+
+      throw new Error("Invalid GitHub Release URL.");
+
     }
 
-    const isPDF = asset.name.toLowerCase().endsWith(".pdf");
+    // Open original Release asset directly.
+    // No fetch(), no Blob(), no CORS proxy.
 
-    const contentType = isPDF
-      ? "application/pdf"
-      : "text/html;charset=utf-8";
+    const newTab = window.open(
+      url.href,
+      "_blank",
+      "noopener,noreferrer"
+    );
 
-    const fileBlob = new Blob([blob], {
-      type: contentType
-    });
+    if (newTab === null) {
 
-    currentURL = URL.createObjectURL(fileBlob);
+      status.textContent =
+        "Popup blocked. Please allow popups for this website.";
 
-    document.getElementById("fileTitle").textContent = asset.name;
+      return;
 
-    viewer.src = currentURL;
-
-    section.style.display = "block";
-
-    status.textContent = "Now reading: " + asset.name;
-
-    section.scrollIntoView({ behavior: "smooth" });
-
-  } catch (error) {
+    }
 
     status.textContent =
-      "Cannot open file online: " + error.message;
+      "Opening: " + asset.name;
+
+  }
+
+  catch(error) {
+
+    status.textContent =
+      "Cannot open file: " + error.message;
 
     console.error(error);
 
@@ -216,18 +421,10 @@ async function openFile(asset) {
 
 }
 
-function closeViewer() {
 
-  document.getElementById("viewer").src = "about:blank";
-
-  document.getElementById("viewerSection").style.display = "none";
-
-  if (currentURL) {
-    URL.revokeObjectURL(currentURL);
-    currentURL = null;
-  }
-
-}
+// =====================================
+// INITIALIZE
+// =====================================
 
 loadFiles();
 
