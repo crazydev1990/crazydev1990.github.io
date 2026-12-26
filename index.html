@@ -1,62 +1,190 @@
+
 <!DOCTYPE html>
 <html lang="gu">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>My PDF Library</title>
-  <style>
-    body { font-family: Arial, sans-serif; max-width: 650px; margin: 40px auto; padding: 0 20px; background: #fafafa; }
-    h2 { color: #24292f; border-bottom: 2px solid #e1e4e8; padding-bottom: 10px; }
-    #status { color: #57606a; font-size: 15px; }
-    ul { list-style: none; padding: 0; }
-    li { margin: 10px 0; }
-    a { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; background: #ffffff; color: #0969da; text-decoration: none; border-radius: 8px; border: 1px solid #d0d7de; font-weight: 600; transition: 0.2s; }
-    a:hover { background: #f3f4f6; border-color: #0969da; }
-    .badge { font-size: 12px; background: #ddf4ff; color: #0969da; padding: 4px 8px; border-radius: 12px; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TechNotes Online Reader</title>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  margin: 0;
+  background: #f6f8fa;
+  color: #24292f;
+}
+header {
+  padding: 22px;
+  background: #24292f;
+  color: white;
+}
+main {
+  max-width: 1000px;
+  margin: 25px auto;
+  padding: 15px;
+}
+#files button {
+  width: 100%;
+  padding: 16px;
+  margin: 8px 0;
+  border: 1px solid #d0d7de;
+  border-radius: 8px;
+  background: white;
+  color: #0969da;
+  cursor: pointer;
+  text-align: left;
+  font-weight: bold;
+}
+#files button:hover {
+  background: #ddf4ff;
+}
+#status {
+  color: #57606a;
+}
+#reader {
+  display: none;
+  margin-top: 20px;
+}
+#viewer {
+  width: 100%;
+  height: 80vh;
+  border: 1px solid #ddd;
+  background: white;
+}
+#close {
+  padding: 10px 18px;
+  margin-bottom: 10px;
+  cursor: pointer;
+}
+</style>
 </head>
+
 <body>
 
-  <h2>📚 મારી PDF ફાઇલો</h2>
-  <p id="status">ફાઇલો લોડ થઈ રહી છે...</p>
-  <ul id="pdf-list"></ul>
+<header>
+  <h2>📚 TechNotes Online Library</h2>
+  <p>MERN Notes – Online HTML Reader</p>
+</header>
 
-  <script>
-    const username = "crazydev1990";
-    const repo = "crazydev1990.github.io";
-    const apiUrl = `https://github.com{username}/${repo}/contents/`;
+<main>
 
-    fetch(apiUrl)
-      .then(response => response.json())
-      .then(files => {
-        const list = document.getElementById("pdf-list");
-        const status = document.getElementById("status");
-        
-        // ફક્ત .pdf ફાઇલો જ ફિલ્ટર કરશે
-        const pdfFiles = files.filter(file => file.name.toLowerCase().endsWith(".pdf"));
+  <h3>Available HTML Notes</h3>
 
-        if (pdfFiles.length === 0) {
-          status.textContent = "હજુ સુધી કોઈ PDF ફાઇલ અપલોડ થઈ નથી.";
-          return;
-        }
+  <p id="status">Loading GitHub Release files...</p>
 
-        status.style.display = "none";
+  <div id="files"></div>
 
-        pdfFiles.forEach(file => {
-          const li = document.createElement("li");
-          const a = document.createElement("a");
-          a.href = encodeURIComponent(file.name);
-          a.target = "_blank";
-          a.innerHTML = `<span>📄 ${file.name}</span> <span class="badge">ખોલો / ડાઉનલોડ</span>`;
-          li.appendChild(a);
-          list.appendChild(li);
-        });
-      })
-      .catch(error => {
-        document.getElementById("status").textContent = "ફાઇલો લોડ કરવામાં ભૂલ આવી. થોડીવાર પછી ફરી પ્રયાસ કરો.";
-        console.error(error);
-      });
-  </script>
+  <section id="reader">
+    <button id="close" onclick="closeReader()">← Back to Library</button>
+    <iframe id="viewer" title="HTML Online Reader"></iframe>
+  </section>
+
+</main>
+
+<script>
+const username = "crazydev1990";
+const repo = "crazydev1990.github.io";
+
+const apiUrl =
+  `https://api.github.com/repos/${username}/${repo}/releases/latest`;
+
+let currentObjectURL = null;
+
+async function loadFiles() {
+  const status = document.getElementById("status");
+  const container = document.getElementById("files");
+
+  try {
+    const response = await fetch(apiUrl);
+
+    if (!response.ok) {
+      throw new Error("GitHub Release API error: " + response.status);
+    }
+
+    const release = await response.json();
+
+    const htmlFiles = release.assets.filter(asset =>
+      asset.name.toLowerCase().endsWith(".html")
+    );
+
+    container.replaceChildren();
+
+    if (!htmlFiles.length) {
+      status.textContent = "No HTML files found.";
+      return;
+    }
+
+    status.textContent =
+      `Release: ${release.name || release.tag_name} | ${htmlFiles.length} HTML files`;
+
+    htmlFiles.forEach(asset => {
+      const button = document.createElement("button");
+
+      button.textContent =
+        `📖 ${asset.name} (${(asset.size / 1024 / 1024).toFixed(2)} MB)`;
+
+      button.onclick = () => openReader(asset);
+
+      container.appendChild(button);
+    });
+
+  } catch (error) {
+    status.textContent = "Files load error: " + error.message;
+    console.error(error);
+  }
+}
+
+async function openReader(asset) {
+  const status = document.getElementById("status");
+  const reader = document.getElementById("reader");
+  const viewer = document.getElementById("viewer");
+
+  status.textContent = "Loading " + asset.name + "...";
+
+  try {
+    const response = await fetch(asset.browser_download_url);
+
+    if (!response.ok) {
+      throw new Error("Asset loading failed: " + response.status);
+    }
+
+    const blob = await response.blob();
+
+    if (currentObjectURL) {
+      URL.revokeObjectURL(currentObjectURL);
+    }
+
+    currentObjectURL = URL.createObjectURL(
+      new Blob([blob], { type: "text/html;charset=utf-8" })
+    );
+
+    viewer.src = currentObjectURL;
+    reader.style.display = "block";
+
+    status.textContent = "Now reading: " + asset.name;
+
+    reader.scrollIntoView({ behavior: "smooth" });
+
+  } catch (error) {
+    status.textContent =
+      "Online preview unavailable: " + error.message +
+      ". Check browser CORS restrictions.";
+    console.error(error);
+  }
+}
+
+function closeReader() {
+  document.getElementById("viewer").src = "about:blank";
+  document.getElementById("reader").style.display = "none";
+
+  if (currentObjectURL) {
+    URL.revokeObjectURL(currentObjectURL);
+    currentObjectURL = null;
+  }
+}
+
+loadFiles();
+</script>
 
 </body>
 </html>
