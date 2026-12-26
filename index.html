@@ -9,7 +9,6 @@
 <title>TechNotes Online Library</title>
 
 <style>
-
 * {
   box-sizing: border-box;
 }
@@ -22,25 +21,15 @@ body {
 }
 
 header {
-  padding: 25px;
+  padding: 20px;
   background: #24292f;
   color: white;
 }
 
-header h2 {
-  margin-top: 0;
-}
-
 main {
-  max-width: 950px;
+  max-width: 900px;
   margin: 25px auto;
   padding: 15px;
-}
-
-#status {
-  color: #57606a;
-  margin: 15px 0;
-  line-height: 1.6;
 }
 
 .controls {
@@ -50,20 +39,22 @@ main {
   flex-wrap: wrap;
 }
 
-#search {
-  flex: 1;
-  min-width: 180px;
-  padding: 12px;
-  border: 1px solid #d0d7de;
-  border-radius: 8px;
-  font-size: 15px;
-}
-
-#filter {
+#search, #filter {
   padding: 12px;
   border: 1px solid #d0d7de;
   border-radius: 8px;
   background: white;
+  font-size: 14px;
+}
+
+#search {
+  flex: 1;
+  min-width: 180px;
+}
+
+#status {
+  color: #57606a;
+  line-height: 1.6;
 }
 
 .file {
@@ -97,8 +88,8 @@ main {
 }
 
 .empty {
+  padding: 25px;
   text-align: center;
-  padding: 30px;
   background: white;
   border-radius: 8px;
   color: #57606a;
@@ -110,10 +101,7 @@ footer {
   color: #57606a;
 }
 
-/* Mobile */
-
 @media(max-width:600px) {
-
   header {
     padding: 18px;
   }
@@ -125,9 +113,7 @@ footer {
   .file {
     padding: 14px;
   }
-
 }
-
 </style>
 
 </head>
@@ -135,48 +121,42 @@ footer {
 <body>
 
 <header>
-
   <h2>📚 TechNotes Online Library</h2>
-
   <p>PDF & HTML Online Reader</p>
-
 </header>
 
 <main>
 
-  <h3>Available Files</h3>
+<h3>Available Files</h3>
 
-  <p id="status">
-    Loading GitHub Release assets...
-  </p>
+<p id="status">Loading GitHub Release assets...</p>
 
-  <div class="controls">
+<div class="controls">
 
-    <input
-      type="text"
-      id="search"
-      placeholder="Search files..."
-      oninput="renderFiles()"
-    >
+  <input
+    type="text"
+    id="search"
+    placeholder="Search files..."
+  >
 
-    <select id="filter" onchange="renderFiles()">
+  <select id="filter">
 
-      <option value="all">All Files</option>
-      <option value="pdf">PDF Files</option>
-      <option value="html">HTML Files</option>
+    <option value="all">All Files</option>
+    <option value="pdf">PDF Files</option>
+    <option value="html">HTML Files</option>
 
-    </select>
+  </select>
 
-  </div>
+  <button id="refresh">↻ Refresh</button>
 
-  <div id="fileList"></div>
+</div>
+
+<div id="fileList"></div>
 
 </main>
 
 <footer>
-
   TechNotes Online Library
-
 </footer>
 
 <script>
@@ -186,7 +166,6 @@ footer {
 // =====================================
 
 const username = "crazydev1990";
-
 const repo = "crazydev1990.github.io";
 
 const apiUrl =
@@ -194,35 +173,37 @@ const apiUrl =
 
 
 // =====================================
-// GLOBAL VARIABLES
+// GLOBAL DATA
 // =====================================
 
 let allFiles = [];
 
+const status = document.getElementById("status");
+const fileList = document.getElementById("fileList");
+
 
 // =====================================
-// LOAD GITHUB RELEASE FILES
+// LOAD LATEST RELEASE
 // =====================================
 
 async function loadFiles() {
 
-  const status = document.getElementById("status");
-
-  const list = document.getElementById("fileList");
-
   try {
 
-    status.textContent =
-      "Loading GitHub Release assets...";
+    status.textContent = "Loading GitHub Release assets...";
 
-    const response = await fetch(apiUrl);
+    fileList.replaceChildren();
+
+    const response = await fetch(apiUrl, {
+      headers: {
+        Accept: "application/vnd.github+json"
+      }
+    });
 
     if (!response.ok) {
-
       throw new Error(
         "GitHub API Error: " + response.status
       );
-
     }
 
     const release = await response.json();
@@ -244,15 +225,14 @@ async function loadFiles() {
       status.textContent =
         "No PDF or HTML files found in Latest Release.";
 
-      list.innerHTML = "";
+      renderFiles();
 
       return;
 
     }
 
     status.textContent =
-      `Release: ${release.name || release.tag_name}
-      | Total Files: ${allFiles.length}`;
+      `Release: ${release.name || release.tag_name} | Total Files: ${allFiles.length}`;
 
     renderFiles();
 
@@ -261,7 +241,7 @@ async function loadFiles() {
   catch(error) {
 
     status.textContent =
-      "Error loading files: " + error.message;
+      "Error: " + error.message;
 
     console.error(error);
 
@@ -271,20 +251,18 @@ async function loadFiles() {
 
 
 // =====================================
-// DISPLAY FILES
+// RENDER FILE LIST
 // =====================================
 
 function renderFiles() {
 
-  const list = document.getElementById("fileList");
+  fileList.replaceChildren();
 
   const search =
     document.getElementById("search").value.toLowerCase();
 
   const filter =
     document.getElementById("filter").value;
-
-  list.replaceChildren();
 
   const filteredFiles = allFiles.filter(asset => {
 
@@ -296,14 +274,14 @@ function renderFiles() {
       name.endsWith(".html") ||
       name.endsWith(".htm");
 
-    const matchesSearch = name.includes(search);
-
-    const matchesFilter =
-      filter === "all" ||
-      (filter === "pdf" && isPDF) ||
-      (filter === "html" && isHTML);
-
-    return matchesSearch && matchesFilter;
+    return (
+      name.includes(search) &&
+      (
+        filter === "all" ||
+        (filter === "pdf" && isPDF) ||
+        (filter === "html" && isHTML)
+      )
+    );
 
   });
 
@@ -315,7 +293,7 @@ function renderFiles() {
 
     empty.textContent = "No matching files found.";
 
-    list.appendChild(empty);
+    fileList.appendChild(empty);
 
     return;
 
@@ -346,9 +324,11 @@ function renderFiles() {
 
     button.append(title, badge);
 
-    button.onclick = () => openFile(asset);
+    button.addEventListener("click", () => {
+      openFile(asset);
+    });
 
-    list.appendChild(button);
+    fileList.appendChild(button);
 
   });
 
@@ -356,24 +336,16 @@ function renderFiles() {
 
 
 // =====================================
-// OPEN RELEASE ASSET DIRECTLY
+// OPEN IN DEFAULT BROWSER
 // =====================================
 
 function openFile(asset) {
 
-  const status = document.getElementById("status");
-
   try {
-
-    if (!asset.browser_download_url) {
-
-      throw new Error("Download URL not available.");
-
-    }
 
     const url = new URL(asset.browser_download_url);
 
-    // Security: allow only GitHub release download URLs.
+    // Validate GitHub Release asset URL
 
     if (
       url.protocol !== "https:" ||
@@ -382,28 +354,23 @@ function openFile(asset) {
         "/crazydev1990/crazydev1990.github.io/releases/download/"
       )
     ) {
-
-      throw new Error("Invalid GitHub Release URL.");
-
+      throw new Error("Invalid GitHub asset URL.");
     }
 
-    // Open original Release asset directly.
-    // No fetch(), no Blob(), no CORS proxy.
+    // Direct browser navigation.
+    // No fetch, Blob, iframe or proxy.
 
-    const newTab = window.open(
-      url.href,
-      "_blank",
-      "noopener,noreferrer"
-    );
+    const link = document.createElement("a");
 
-    if (newTab === null) {
+    link.href = url.href;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
 
-      status.textContent =
-        "Popup blocked. Please allow popups for this website.";
+    document.body.appendChild(link);
 
-      return;
+    link.click();
 
-    }
+    link.remove();
 
     status.textContent =
       "Opening: " + asset.name;
@@ -420,6 +387,28 @@ function openFile(asset) {
   }
 
 }
+
+
+// =====================================
+// SEARCH AND FILTER
+// =====================================
+
+document
+  .getElementById("search")
+  .addEventListener("input", renderFiles);
+
+document
+  .getElementById("filter")
+  .addEventListener("change", renderFiles);
+
+
+// =====================================
+// REFRESH
+// =====================================
+
+document
+  .getElementById("refresh")
+  .addEventListener("click", loadFiles);
 
 
 // =====================================
