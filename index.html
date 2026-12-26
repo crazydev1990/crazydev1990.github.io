@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My PDF Library</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 650px; margin: 40px auto; padding: 0 20px; background: #fafafa; }
+    h2 { color: #24292f; border-bottom: 2px solid #e1e4e8; padding-bottom: 10px; }
+    #status { color: #57606a; font-size: 15px; }
+    ul { list-style: none; padding: 0; }
+    li { margin: 10px 0; }
+    a { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; background: #ffffff; color: #0969da; text-decoration: none; border-radius: 8px; border: 1px solid #d0d7de; font-weight: 600; transition: 0.2s; }
+    a:hover { background: #f3f4f6; border-color: #0969da; }
+    .badge { font-size: 12px; background: #ddf4ff; color: #0969da; padding: 4px 8px; border-radius: 12px; }
+  </style>
+</head>
+<body>
+
+  <h2>📚 મારી PDF ફાઇલો</h2>
+  <p id="status">ફાઇલો લોડ થઈ રહી છે...</p>
+  <ul id="pdf-list"></ul>
+
+  <script>
+    const username = "crazydev1990";
+    const repo = "crazydev1990.github.io";
+    const apiUrl = `https://github.com{username}/${repo}/contents/`;
+
+    fetch(apiUrl)
+      .then(response => response.json())
+      .then(files => {
+        const list = document.getElementById("pdf-list");
+        const status = document.getElementById("status");
+        
+        // ફક્ત .pdf ફાઇલો જ ફિલ્ટર કરશે
+        const pdfFiles = files.filter(file => file.name.toLowerCase().endsWith(".pdf"));
+
+        if (pdfFiles.length === 0) {
+          status.textContent = "હજુ સુધી કોઈ PDF ફાઇલ અપલોડ થઈ નથી.";
+          return;
+        }
+
+        status.style.display = "none";
+
+        pdfFiles.forEach(file => {
+          const li = document.createElement("li");
+          const a = document.createElement("a");
+          a.href = encodeURIComponent(file.name);
+          a.target = "_blank";
+          a.innerHTML = `<span>📄 ${file.name}</span> <span class="badge">ખોલો / ડાઉનલોડ</span>`;
+          li.appendChild(a);
+          list.appendChild(li);
+        });
+      })
+      .catch(error => {
+        document.getElementById("status").textContent = "ફાઇલો લોડ કરવામાં ભૂલ આવી. થોડીવાર પછી ફરી પ્રયાસ કરો.";
+        console.error(error);
+      });
+  </script>
+
+</body>
+</html>
